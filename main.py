@@ -23,7 +23,7 @@ import pygame
 LW, LH = 360, 640
 FPS = 60
 TITLE = "Sky Fighter 2"
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 
 INVULN_TIME = 2.0
 BOMB_COOLDOWN = 0.8
@@ -1279,6 +1279,46 @@ def skin_cond_met(sk, save):
     return False
 
 
+def ship_cond_text(sh):
+    c, v = sh["cond"]
+    if c == "clear":
+        return "CLEAR %s" % ("EX-%d" % (v - MAIN_STAGES) if v > MAIN_STAGES else "STAGE %d" % v)
+    if c == "hard":
+        return "CLEAR STAGE %d ON HARD+" % v
+    if c == "insane":
+        return "CLEAR ANY STAGE ON INSANE"
+    return ""
+
+
+def ship_cond_met(sh, save):
+    cd = sh.get("cond")
+    if not cd:
+        return False
+    c, v = cd
+    if c == "clear":
+        return save.cleared(v)
+    if c == "hard":
+        return save.cleared(v, "HARD")
+    if c == "insane":
+        return bool(save.d.get("insane_clear"))
+    return False
+
+
+def wrap_text(s_, size, width):
+    f = get_font(size)
+    lines, cur = [], ""
+    for w in s_.split():
+        t = (cur + " " + w).strip()
+        if f.size(t)[0] <= width:
+            cur = t
+        else:
+            lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
+    return lines
+
+
 def hue_col(h, s=100, v=100):
     c = pygame.Color(0, 0, 0)
     c.hsva = (h % 360, s, v, 100)
@@ -1395,7 +1435,8 @@ def _thrust_cached(col):
     return img
 
 
-PB_SHAPES = {"pbullet": 3, "pbullet2": 3, "pbullet_t": 4, "pbullet_p": 3, "pbullet_v": -1}
+PB_SHAPES = {"pbullet": 3, "pbullet2": 3, "pbullet_t": 4, "pbullet_p": 3, "pbullet_v": -1,
+             "pbullet_h": 5, "pbullet_a": 3, "pbullet_c": -1, "pbullet_l": 3, "pbullet_f": 5, "pbullet_o": 4}
 
 
 def skin_bullet(base, skin, t=0.0):
@@ -1417,6 +1458,157 @@ def skin_bullet(base, skin, t=0.0):
     return key
 
 
+# --- v2.2 new fighters -------------------------------------------------------
+def make_nova():
+    s = _surf(54, 50)
+    cx = 27
+    wing = [(cx, 10), (1, 36), (3, 47), (cx, 38)]
+    P(s, (70, 70, 84), wing)
+    P(s, (52, 52, 64), mirror(wing, cx))
+    for dx, h in ((-19, 30), (-11, 36), (11, 36), (19, 30)):
+        pygame.draw.rect(s, (205, 110, 40), (cx + dx - 3, 50 - h - 4, 7, h), border_radius=2)
+        pygame.draw.rect(s, (60, 40, 30), (cx + dx - 2, 46 - 2, 5, 4))
+        pygame.draw.rect(s, (255, 190, 90), (cx + dx - 3, 50 - h - 4, 3, 5))
+    body = [(cx, 1), (cx - 8, 15), (cx - 8, 44), (cx + 8, 44), (cx + 8, 15)]
+    P(s, (205, 205, 215), body)
+    P(s, (150, 150, 165), [(cx, 1), (cx + 8, 15), (cx + 8, 44), (cx, 44)])
+    pygame.draw.rect(s, (255, 200, 40), (cx - 8, 30, 16, 4))
+    pygame.draw.rect(s, (255, 200, 40), (cx - 8, 38, 16, 3))
+    E(s, (255, 130, 40), (cx - 4, 9, 8, 14))
+    E(s, (255, 235, 180), (cx - 2, 10, 4, 6))
+    return s
+
+
+def make_aegis():
+    s = _surf(46, 48)
+    cx = 23
+    wing = [(cx, 14), (1, 28), (3, 41), (cx, 35)]
+    P(s, (30, 130, 140), wing)
+    P(s, (22, 100, 112), mirror(wing, cx))
+    plate = [(cx - 4, 18), (5, 27), (8, 36), (cx - 4, 30)]
+    P(s, (235, 245, 250), plate)
+    P(s, (190, 215, 225), mirror(plate, cx))
+    pygame.draw.lines(s, (255, 215, 80), False, [(2, 29), (4, 40)], 2)
+    pygame.draw.lines(s, (255, 215, 80), False, [(44, 29), (42, 40)], 2)
+    body = [(cx, 1), (cx - 6, 16), (cx - 5, 42), (cx, 46), (cx + 5, 42), (cx + 6, 16)]
+    P(s, (245, 248, 252), body)
+    P(s, (185, 205, 220), [(cx, 1), (cx + 6, 16), (cx + 5, 42), (cx, 46)])
+    P(s, (255, 215, 80), [(cx, 27), (cx - 6, 31), (cx - 4, 38), (cx, 41), (cx + 4, 38), (cx + 6, 31)])
+    P(s, (30, 130, 140), [(cx, 30), (cx - 3, 33), (cx - 2, 37), (cx, 38), (cx + 2, 37), (cx + 3, 33)])
+    E(s, (90, 240, 255), (cx - 3, 7, 6, 11))
+    E(s, (230, 255, 255), (cx - 2, 8, 3, 4))
+    return s
+
+
+def make_chrono():
+    s = _surf(42, 50)
+    cx = 21
+    body = [(cx, 1), (cx - 5, 20), (cx - 4, 46), (cx + 4, 46), (cx + 5, 20)]
+    P(s, (40, 60, 130), body)
+    P(s, (28, 42, 100), [(cx, 1), (cx + 5, 20), (cx + 4, 46), (cx, 46)])
+    wing = [(cx - 3, 22), (1, 42), (7, 46), (cx - 3, 38)]
+    P(s, (60, 100, 190), wing)
+    P(s, (45, 80, 160), mirror(wing, cx))
+    for wx in (6, 36):
+        pygame.draw.circle(s, (20, 30, 70), (wx, 38), 6)
+        pygame.draw.circle(s, (120, 230, 255), (wx, 38), 6, 2)
+        pygame.draw.line(s, (255, 255, 255), (wx, 38), (wx, 34), 1)
+        pygame.draw.line(s, (255, 255, 255), (wx, 38), (wx + 3, 38), 1)
+    pygame.draw.circle(s, (120, 230, 255), (cx, 30), 4, 1)
+    E(s, (110, 235, 255), (cx - 3, 9, 6, 12))
+    E(s, (235, 255, 255), (cx - 2, 10, 3, 5))
+    return s
+
+
+def make_storm():
+    s = _surf(46, 48)
+    cx = 23
+    wing = [(cx, 12), (1, 24), (11, 27), (3, 36), (14, 38), (cx, 34)]
+    P(s, (50, 50, 70), wing)
+    P(s, (38, 38, 56), mirror(wing, cx))
+    bolt = [(8, 20), (14, 26), (10, 28), (16, 36), (6, 29), (10, 27)]
+    P(s, (255, 235, 60), bolt)
+    P(s, (255, 235, 60), mirror(bolt, cx))
+    body = [(cx, 1), (cx - 6, 17), (cx - 5, 41), (cx + 5, 41), (cx + 6, 17)]
+    P(s, (255, 215, 50), body)
+    P(s, (205, 165, 30), [(cx, 1), (cx + 6, 17), (cx + 5, 41), (cx, 41)])
+    pygame.draw.line(s, (255, 255, 255), (cx - 10, 4), (cx - 5, 18), 1)
+    pygame.draw.line(s, (255, 255, 255), (cx + 10, 4), (cx + 5, 18), 1)
+    C(s, (190, 240, 255), (cx - 10, 4), 2)
+    C(s, (190, 240, 255), (cx + 10, 4), 2)
+    pygame.draw.rect(s, (40, 40, 50), (cx - 3, 38, 6, 6))
+    E(s, (60, 70, 120), (cx - 3, 10, 6, 11))
+    E(s, (200, 230, 255), (cx - 2, 11, 3, 4))
+    return s
+
+
+def make_drake():
+    s = _surf(54, 52)
+    cx = 27
+    wing = [(cx - 4, 22), (1, 8), (6, 24), (8, 12), (13, 29), (16, 21), (21, 36), (cx - 4, 36)]
+    P(s, (150, 25, 20), wing)
+    P(s, (115, 18, 16), mirror(wing, cx))
+    for pts in ([(cx - 4, 22), (1, 8)], [(cx - 4, 24), (8, 12)], [(cx - 5, 28), (16, 21)]):
+        pygame.draw.line(s, (255, 150, 60), pts[0], pts[1], 1)
+        pygame.draw.line(s, (255, 150, 60), (2 * cx - pts[0][0], pts[0][1]), (2 * cx - pts[1][0], pts[1][1]), 1)
+    P(s, (230, 90, 25), [(cx, 12), (cx - 7, 28), (cx - 4, 44), (cx, 50), (cx + 4, 44), (cx + 7, 28)])
+    P(s, (180, 55, 20), [(cx, 12), (cx + 7, 28), (cx + 4, 44), (cx, 50)])
+    for k in range(4):
+        P(s, (255, 200, 80), [(cx, 22 + k * 6), (cx - 3, 26 + k * 6), (cx + 3, 26 + k * 6)])
+    P(s, (240, 110, 30), [(cx, 1), (cx - 6, 12), (cx - 3, 18), (cx + 3, 18), (cx + 6, 12)])
+    P(s, (250, 230, 190), [(cx - 5, 9), (cx - 9, 1), (cx - 3, 6)])
+    P(s, (250, 230, 190), [(cx + 5, 9), (cx + 9, 1), (cx + 3, 6)])
+    E(s, (255, 235, 60), (cx - 5, 8, 4, 3))
+    E(s, (255, 235, 60), (cx + 1, 8, 4, 3))
+    return s
+
+
+def make_singularity():
+    s = _surf(48, 48)
+    cx, cy = 24, 25
+    P(s, (110, 50, 180), [(cx, 1), (cx - 5, 14), (cx + 5, 14)])
+    wing = [(cx - 12, cy), (1, 40), (cx - 8, 34)]
+    P(s, (90, 40, 150), wing)
+    P(s, (70, 30, 120), mirror(wing, cx))
+    pygame.draw.ellipse(s, (60, 20, 100), (1, cy - 8, 46, 16))
+    pygame.draw.ellipse(s, (210, 120, 255), (1, cy - 8, 46, 16), 3)
+    pygame.draw.ellipse(s, (255, 190, 255), (5, cy - 5, 38, 10), 1)
+    C(s, (40, 12, 70), (cx, cy), 13)
+    C(s, (150, 80, 220), (cx, cy), 13, 2)
+    C(s, (0, 0, 0), (cx, cy), 8)
+    C(s, (255, 230, 255), (cx - 3, cy - 3), 2)
+    pygame.draw.rect(s, (30, 20, 50), (cx - 4, 41, 8, 5))
+    return s
+
+
+NEW_SHIPS = [
+    dict(key="nova", name="NOVA", desc="Heavy bomber: 3-9 way cannons", speed=215, hit=6, lives=1, bombs=3,
+         stats=(1, 5, 4), price=6000, clear=0, thrust="thrust_o", engines=(-11, 11), cond=("clear", 12),
+         skill=dict(name="HELLFIRE", desc="4s of non-stop heavy barrage in all forward directions. Invincible while firing.",
+                    dur=4.0, rate=1 / 24.0, col=(255, 140, 40))),
+    dict(key="aegis", name="AEGIS", desc="Twin pulse guns, +2 lives", speed=250, hit=5, lives=2, bombs=3,
+         stats=(3, 3, 5), price=8000, clear=0, thrust="thrust_c", engines=(0,), cond=("clear", 15),
+         skill=dict(name="MIRROR BARRIER", desc="5s barrier reflects every enemy bullet back as a shot. Invincible.",
+                    dur=5.0, rate=1 / 28.0, col=(90, 240, 255))),
+    dict(key="chrono", name="CHRONO", desc="Rapid needles + homing lasers", speed=285, hit=4, lives=0, bombs=3,
+         stats=(5, 4, 2), price=15000, clear=0, thrust="thrust_c", engines=(0,), cond=("clear", 20),
+         skill=dict(name="TIME SLOW", desc="5s: enemies and bullets slow to 30%. You shoot faster and deal more damage.",
+                    dur=5.0, rate=1 / 30.0, col=(120, 200, 255))),
+    dict(key="storm", name="STORM", desc="Chain-lightning shots", speed=265, hit=5, lives=0, bombs=4,
+         stats=(4, 4, 3), price=10000, clear=0, thrust="thrust_y", engines=(0,), cond=("hard", 10),
+         skill=dict(name="THUNDER GOD", desc="3.5s: lightning strikes enemies all over the screen again and again.",
+                    dur=3.5, rate=1 / 26.0, col=(255, 235, 60))),
+    dict(key="drake", name="DRAKE", desc="Explosive fireballs, +1 life", speed=255, hit=5, lives=1, bombs=3,
+         stats=(3, 5, 3), price=12000, clear=0, thrust="thrust_r", engines=(0,), cond=("clear", 21),
+         skill=dict(name="DRAGON BREATH", desc="4s flame breath burns enemies and bullets in front of you.",
+                    dur=4.0, rate=1 / 26.0, col=(255, 110, 30))),
+    dict(key="singularity", name="SINGULARITY", desc="Seeking gravity orbs, +1 life, 5 bombs", speed=245, hit=4, lives=1, bombs=5,
+         stats=(3, 4, 4), price=25000, clear=0, thrust="thrust_v", engines=(0,), cond=("clear", 22),
+         skill=dict(name="BLACK HOLE", desc="5s black hole sucks in bullets and enemies and crushes them.",
+                    dur=5.0, rate=1 / 34.0, col=(190, 90, 255))),
+]
+
+
 def build_sprites():
     SPRITES.clear()
     SPRITES["falcon"] = make_falcon()
@@ -1425,6 +1617,14 @@ def build_sprites():
     SPRITES["phantom"] = make_phantom()
     SPRITES["thrust"] = make_thrust()
     SPRITES["thrust_p"] = make_thrust((255, 120, 230))
+    SPRITES["thrust_o"] = make_thrust((255, 150, 40))
+    SPRITES["thrust_c"] = make_thrust((90, 220, 255))
+    SPRITES["thrust_y"] = make_thrust((255, 235, 70))
+    SPRITES["thrust_r"] = make_thrust((255, 80, 40))
+    SPRITES["thrust_v"] = make_thrust((200, 90, 255))
+    for k, f in (("nova", make_nova), ("aegis", make_aegis), ("chrono", make_chrono), ("storm", make_storm),
+                 ("drake", make_drake), ("singularity", make_singularity)):
+        SPRITES[k] = f()
     SPRITES["option"] = make_option()
     for k, f in (("scout", make_scout), ("zigzag", make_zigzag), ("fighter", make_fighter),
                  ("bomber", make_bomber), ("diver", make_diver), ("heli", make_heli),
@@ -1446,6 +1646,12 @@ def build_sprites():
     SPRITES["pbullet_t"] = make_bullet((150, 255, 120), 4, (240, 255, 220))
     SPRITES["pbullet_p"] = make_bullet((230, 120, 255), 3, (255, 230, 255))
     SPRITES["pmissile"] = make_missile((230, 230, 240))
+    SPRITES["pbullet_h"] = make_bullet((255, 150, 40), 5, (255, 240, 180))
+    SPRITES["pbullet_a"] = make_bullet((120, 255, 230), 3, (240, 255, 255))
+    SPRITES["pbullet_c"] = make_needle((120, 200, 255))
+    SPRITES["pbullet_l"] = make_bullet((255, 240, 60), 3, (255, 255, 220))
+    SPRITES["pbullet_f"] = make_bullet((255, 100, 20), 5, (255, 240, 120))
+    SPRITES["pbullet_o"] = make_bullet((190, 90, 255), 4, (255, 220, 255))
     SPRITES["ebullet"] = make_bullet((255, 70, 60), 5, (255, 220, 180))
     SPRITES["ebullet2"] = make_bullet((255, 160, 40), 6, (255, 220, 200))
     SPRITES["ebullet3"] = make_bullet((220, 80, 255), 6, (255, 200, 255))
@@ -1461,7 +1667,7 @@ def build_sprites():
         SPRITES["item_" + k] = make_item(k)
     SPRITES["coin"] = make_coin(6)
     SPRITES["coin_big"] = make_coin(9)
-    for k in ("falcon", "viper", "titan", "phantom"):
+    for k in [sh["key"] for sh in SHIPS]:
         sp = SPRITES[k]
         sc = 18.0 / sp.get_height()
         SPRITES["life_" + k] = pygame.transform.smoothscale(sp, (max(8, int(sp.get_width() * sc)), 18))
@@ -1615,6 +1821,11 @@ SHIPS = [
     dict(key="phantom", name="PHANTOM", desc="Homing shots, tiny hitbox", speed=290, hit=3, lives=0, bombs=3,
          stats=(4, 4, 3), price=3500, clear=8, thrust="thrust_p"),
 ]
+SHIPS.extend(NEW_SHIPS)
+for _sh in SHIPS:
+    _sh.setdefault("engines", (-9, 9) if _sh["key"] == "titan" else (0,))
+    if "cond" not in _sh and _sh["clear"]:
+        _sh["cond"] = ("clear", _sh["clear"])
 SHIP_BY_KEY = {s["key"]: s for s in SHIPS}
 
 UPGRADES = [
@@ -2092,7 +2303,7 @@ class Background:
 # Entities
 # ---------------------------------------------------------------------------
 g_player_pos = [LW * 0.5, LH * 0.8]
-ROTATE_KEYS = {"pmissile", "emissile", "eneedle", "pbullet_v", "eshard", "esaw"}
+ROTATE_KEYS = {"pmissile", "emissile", "eneedle", "pbullet_v", "eshard", "esaw", "pbullet_c"}
 _ROT_CACHE = {}
 
 
@@ -2134,10 +2345,10 @@ class Particle:
 
 class Bullet:
     __slots__ = ("x", "y", "vx", "vy", "r", "dmg", "key", "owner", "dead", "t", "ax", "ay",
-                 "split", "home", "turn", "stop", "aimed", "maxspd", "curve", "bounce")
+                 "split", "home", "turn", "stop", "aimed", "maxspd", "curve", "bounce", "fx")
 
     def __init__(self, x, y, vx, vy, r, dmg, key, owner, ax=0.0, ay=0.0, split=None, home=0.0,
-                 turn=0.0, stop=None, maxspd=0.0, curve=0.0, bounce=0):
+                 turn=0.0, stop=None, maxspd=0.0, curve=0.0, bounce=0, fx=None):
         self.x, self.y, self.vx, self.vy = x, y, vx, vy
         self.r, self.dmg, self.key, self.owner = r, dmg, key, owner
         self.dead = False
@@ -2151,6 +2362,7 @@ class Bullet:
         self.maxspd = maxspd
         self.curve = curve
         self.bounce = bounce
+        self.fx = fx
 
     def update(self, dt, tx=None, ty=None):
         self.t += dt
@@ -3241,6 +3453,74 @@ class Boss(Enemy):
                 pygame.draw.circle(surf, (255, 200, 80), (int(self.x + random.uniform(-self.rx, self.rx)), int(self.y + random.uniform(-self.ry, self.ry))), 2)
 
 
+def _fire_nova(pl, g, x, y, w):
+    pl.fire_t = 0.17
+    angs = {1: [-5, 0, 5], 2: [-9, -3, 3, 9], 3: [-12, -6, 0, 6, 12], 4: [-18, -12, -6, 0, 6, 12, 18],
+            5: [-24, -18, -12, -6, 0, 6, 12, 18, 24]}[w]
+    for a in angs:
+        r = (a - 90) * DEG
+        g.pb(x, y, math.cos(r) * 500, math.sin(r) * 500, "pbullet_h", dmg=1.7, r=5)
+    play("shot", 0.12)
+
+
+def _fire_aegis(pl, g, x, y, w):
+    pl.fire_t = 0.09
+    offs = {1: [-5, 5], 2: [-8, 0, 8], 3: [-11, -4, 4, 11], 4: [-12, -6, 0, 6, 12], 5: [-14, -7, 0, 7, 14]}[w]
+    for o in offs:
+        g.pb(x + o, y, 0, -580, "pbullet_a", dmg=1.2, r=3)
+    if w >= 4:
+        for sd in (-1, 1):
+            g.pb(x + sd * 16, y + 6, sd * 110, -540, "pbullet_a", dmg=1.1, r=3)
+    if w >= 5:
+        for sd in (-1, 1):
+            g.pb(x + sd * 20, y + 8, sd * 230, -480, "pbullet_a", dmg=1.0, r=3)
+    play("shot", 0.12)
+
+
+def _fire_chrono(pl, g, x, y, w):
+    pl.fire_t = 0.055
+    pl.shots_n += 1
+    offs = {1: [0], 2: [-4, 4], 3: [-7, 0, 7], 4: [-10, -3, 3, 10], 5: [-12, -6, 0, 6, 12]}[w]
+    for o in offs:
+        g.pb(x + o, y, 0, -720, "pbullet_c", dmg=0.75, r=3)
+    if w >= 2 and pl.shots_n % 3 == 0:
+        for sd in (-1, 1):
+            g.pb(x + sd * 12, y + 6, sd * 140, -420, "pbullet_c", dmg=0.9, r=3, home=1.0, turn=7.0)
+    if pl.shots_n % 2 == 0:
+        play("shot", 0.1)
+
+
+def _fire_storm(pl, g, x, y, w):
+    pl.fire_t = 0.11
+    angs = {1: [0], 2: [-4, 4], 3: [-8, 0, 8], 4: [-12, -4, 4, 12], 5: [-14, -7, 0, 7, 14]}[w]
+    for a in angs:
+        r = (a - 90) * DEG
+        g.pb(x, y, math.cos(r) * 560, math.sin(r) * 560, "pbullet_l", dmg=1.1, r=3, fx="chain")
+    play("shot", 0.12)
+
+
+def _fire_drake(pl, g, x, y, w):
+    pl.fire_t = 0.15
+    angs = {1: [0], 2: [-6, 6], 3: [-10, 0, 10], 4: [-15, -7, 0, 7, 15], 5: [-22, -14, -7, 0, 7, 14, 22]}[w]
+    for a in angs:
+        r = (a - 90) * DEG
+        g.pb(x, y, math.cos(r) * 470, math.sin(r) * 470, "pbullet_f", dmg=1.4, r=5, fx="splash")
+    play("shot", 0.12)
+
+
+def _fire_singularity(pl, g, x, y, w):
+    pl.fire_t = 0.13
+    n = min(5, w + 1)
+    for i in range(n):
+        a = (-90 + (i - (n - 1) / 2) * 13) * DEG
+        g.pb(x, y, math.cos(a) * 400, math.sin(a) * 400, "pbullet_o", dmg=1.3, r=4, home=1.0, turn=4.5)
+    play("shot", 0.12)
+
+
+NEW_SHIP_FIRE = {"nova": _fire_nova, "aegis": _fire_aegis, "chrono": _fire_chrono, "storm": _fire_storm,
+                 "drake": _fire_drake, "singularity": _fire_singularity}
+
+
 class Player:
     def __init__(self, ship_key, save, D=None):
         D = D or DIFFS["EASY"]
@@ -3268,6 +3548,13 @@ class Player:
         self.msl_side = 1
         self.opt_t = 0.0
         self.snd_t = 0.0
+        self.skill = sh.get("skill")
+        self.skill_dur = self.skill["dur"] if self.skill else 0.0
+        self.skill_rate = self.skill["rate"] if self.skill else 0.0
+        self.skill_ch = 0.5 if self.skill else 0.0
+        self.skill_t = 0.0
+        self.nv_t = 0.0
+        self.shots_n = 0
         self.dead = False
         self.hidden = False
         self.respawn_t = 0.0
@@ -3302,11 +3589,25 @@ class Player:
         self.invuln = max(0.0, self.invuln - dt)
         self.shield = max(0.0, self.shield - dt)
         self.laser = max(0.0, self.laser - dt)
+        if self.skill:
+            if self.skill_t > 0:
+                self.skill_t = max(0.0, self.skill_t - dt)
+            else:
+                self.skill_ch = min(1.0, self.skill_ch + self.skill_rate * dt)
+            if self.skill_t > 0 and self.key == "nova":
+                self.nv_t -= dt
+                if self.nv_t <= 0:
+                    self.nv_t = 0.085
+                    sw = math.sin(self.t * 3) * 6
+                    for i in range(11):
+                        a = (-90 + (i - 5) * 13 + sw) * DEG
+                        g.pb(self.x, self.y - 14, math.cos(a) * 540, math.sin(a) * 540, "pbullet_h", dmg=1.5, r=5)
+                    play("shot", 0.1)
         if self.skin != "standard" and len(g.particles) < 240:
             col = skin_trail_col(self.skin, self.t * 0.6)
             if col:
                 sp = SPRITES[self.key]
-                for ox in ((-9, 9) if self.key == "titan" else (0,)):
+                for ox in self.ship["engines"]:
                     g.particles.append(Particle(self.x + ox + random.uniform(-2, 2), self.y + sp.get_height() / 2 + 2,
                                                 random.uniform(-15, 15), random.uniform(110, 160), 0.32, 3, col))
         for i, op in enumerate(self.opt_pos):
@@ -3328,6 +3629,8 @@ class Player:
                 play("laser", 0.12)
         elif self.fire_t <= 0:
             self._fire(g)
+            if self.key == "chrono" and self.skill_t > 0:
+                self.fire_t *= 0.65
         if self.missile > 0 and self.msl_t <= 0:
             self.msl_t = (0.0, 0.7, 0.5, 0.38)[self.missile]
             for side in ((-1, 1) if self.missile >= 2 else (self.msl_side,)):
@@ -3345,7 +3648,9 @@ class Player:
         k = self.key
         y = self.y - 16
         x = self.x
-        if k == "viper":
+        if k in NEW_SHIP_FIRE:
+            NEW_SHIP_FIRE[k](self, g, x, y, w)
+        elif k == "viper":
             self.fire_t = 0.085
             offs = {1: [-4, 4], 2: [-7, 0, 7], 3: [-11, -4, 4, 11], 4: [-11, -4, 4, 11], 5: [-12, -6, 0, 6, 12]}[w]
             for o in offs:
@@ -3417,18 +3722,40 @@ class Player:
             op = self.opt_pos[i]
             sp = SPRITES["option"]
             surf.blit(sp, (int(op[0] - 8), int(op[1] - 8)))
-        if self.invuln > 0 and int(self.t * 12) % 2 == 0:
+        if self.invuln > 0 and self.skill_t <= 0 and int(self.t * 12) % 2 == 0:
             return
         sp = skin_ship(self.key, self.skin)
         th = skin_thrust(self.ship["thrust"], self.skin)
         flicker = 1.0 + 0.25 * math.sin(self.t * 30)
         ths = pygame.transform.scale(th, (th.get_width(), max(8, int(th.get_height() * flicker))))
-        if self.key == "titan":
-            for ox in (-9, 9):
-                surf.blit(ths, (int(self.x + ox - ths.get_width() / 2), int(self.y + 18)))
+        if len(self.ship["engines"]) > 1:
+            for ox in self.ship["engines"]:
+                surf.blit(ths, (int(self.x + ox - ths.get_width() / 2), int(self.y + sp.get_height() / 2 - 8)))
         else:
             surf.blit(ths, (int(self.x - ths.get_width() / 2), int(self.y + sp.get_height() / 2 - 6)))
         surf.blit(sp, (int(self.x - sp.get_width() / 2), int(self.y - sp.get_height() / 2)))
+        if self.skill_t > 0:
+            col = self.skill["col"]
+            if self.key == "aegis":
+                rr = 54
+                ring = _surf(rr * 2 + 4, rr * 2 + 4)
+                pygame.draw.circle(ring, col + (50,), (rr + 2, rr + 2), rr)
+                for k in range(6):
+                    a0 = self.t * 1.5 + k * math.pi / 3
+                    pygame.draw.arc(ring, col + (230,), (2, 2, rr * 2, rr * 2), a0, a0 + 0.7, 3)
+                pygame.draw.circle(ring, (255, 255, 255, 200), (rr + 2, rr + 2), rr, 2)
+                surf.blit(ring, (int(self.x - rr - 2), int(self.y - rr - 2)))
+            elif self.key == "nova":
+                gl = _surf(90, 90)
+                pygame.draw.circle(gl, col + (70 + int(40 * math.sin(self.t * 25)),), (45, 45), 38)
+                surf.blit(gl, (int(self.x - 45), int(self.y - 45)))
+            elif self.key == "chrono":
+                for k in range(3):
+                    ph = (self.t * 1.2 + k / 3.0) % 1.0
+                    rr = 14 + int(ph * 50)
+                    ring = _surf(rr * 2 + 4, rr * 2 + 4)
+                    pygame.draw.circle(ring, col + (int(200 * (1 - ph)),), (rr + 2, rr + 2), rr, 2)
+                    surf.blit(ring, (int(self.x - rr - 2), int(self.y - rr - 2)))
         if self.shield > 0:
             a = 120 + int(80 * math.sin(self.t * 8))
             rr = 24 + int(2 * math.sin(self.t * 6))
@@ -3600,6 +3927,7 @@ def build_timeline(sn, D=None):
 # Game
 # ---------------------------------------------------------------------------
 BOMB_BTN = pygame.Rect(LW - 70, LH - 82, 58, 58)
+SKILL_BTN = pygame.Rect(LW - 136, LH - 82, 58, 58)
 PAUSE_BTN = pygame.Rect(LW - 38, 30, 30, 30)
 EB_RADIUS = {"ebullet": 4, "ebullet2": 5, "ebullet3": 5, "ebig": 9, "efire": 5, "eneedle": 3,
              "eshard": 4, "emissile": 4, "esaw": 9, "ecyan": 5, "egreen": 5}
@@ -3625,11 +3953,15 @@ class Game:
         self.rush = None
         self.rush_i = 0
         self.warn_name = ""
+        self.bolts = []
+        self.hole = None
+        self.sk_tm = 0.0
         self.page = 0
         self.sk_ship = 0
         self.sk_idx = 0
         self.pskin = "standard"
-        if self.check_skin_unlocks():
+        n_new = len(self.check_skin_unlocks()) + len(self.check_ship_unlocks())
+        if n_new:
             self.save.save()
         self.player = Player(self.save.d["ship"], self.save, self.D)
         self.enemies = []
@@ -3705,12 +4037,12 @@ class Game:
         self.toast = text
         self.toast_t = 2.0
 
-    def pb(self, x, y, vx, vy, key="pbullet", dmg=1.0, r=3, home=0.0, turn=0.0):
-        if len(self.p_bullets) > 110:
+    def pb(self, x, y, vx, vy, key="pbullet", dmg=1.0, r=3, home=0.0, turn=0.0, fx=None):
+        if len(self.p_bullets) > 240:
             return
         if self.pskin != "standard":
             key = skin_bullet(key, self.pskin, self.total_t)
-        self.p_bullets.append(Bullet(x, y, vx, vy, r, dmg, key, "p", home=home, turn=turn))
+        self.p_bullets.append(Bullet(x, y, vx, vy, r, dmg, key, "p", home=home, turn=turn, fx=fx))
 
     def eb(self, x, y, vx, vy, key="ebullet", r=None, **kw):
         if len(self.e_bullets) > 400:
@@ -3814,6 +4146,9 @@ class Game:
         self.rush = list(sd["rush"]) if sd.get("rush") else None
         self.rush_i = 0
         self.pull = None
+        self.bolts = []
+        self.hole = None
+        self.sk_tm = 0.0
         if self.rush:
             self.player.shot = max(self.player.shot, 3)
             self.player.missile = max(self.player.missile, 1)
@@ -3889,6 +4224,207 @@ class Game:
         self.msg = "PHASE %d" % boss.phase
         self.msg_t = 1.4
 
+    # ----- v2.2 skills -----
+    def _dmg(self, e, dmg):
+        if e.dead or (e.boss and e.dying > 0):
+            return
+        if e.hurt(dmg):
+            self._kill_enemy(e)
+
+    def _bolt(self, x0, y0, x1, y1):
+        pts = [(x0, y0)]
+        n = max(2, int(math.hypot(x1 - x0, y1 - y0) / 28))
+        for i in range(1, n):
+            t = i / float(n)
+            pts.append((lerp(x0, x1, t) + random.uniform(-9, 9), lerp(y0, y1, t) + random.uniform(-9, 9)))
+        pts.append((x1, y1))
+        if len(self.bolts) < 60:
+            self.bolts.append([pts, 0.18])
+
+    def _bullet_fx(self, b, e, live):
+        if b.fx == "chain":
+            others = sorted((o for o in live if o is not e and not o.dead and dist2(o.x, o.y, e.x, e.y) < 95 * 95 and o.y > 0),
+                            key=lambda o: dist2(o.x, o.y, e.x, e.y))[:2]
+            for o in others:
+                self._bolt(e.x, e.y, o.x, o.y)
+                self._dmg(o, b.dmg * 0.7)
+        elif b.fx == "splash":
+            self.burst(b.x, b.y, 8, (255, 140, 30), 120, 0.3, 3)
+            for o in live:
+                if o is not e and not o.dead and o.y > 0 and dist2(o.x, o.y, b.x, b.y) < (36 + (o.rx if o.boss else o.r)) ** 2:
+                    self._dmg(o, b.dmg * 0.6)
+
+    def use_skill(self):
+        p = self.player
+        if self.state != "playing" or p.hidden or p.dead or not p.skill:
+            return False
+        if p.skill_ch < 1.0 or p.skill_t > 0:
+            return False
+        p.skill_ch = 0.0
+        p.skill_t = p.skill_dur
+        self.sk_tm = 0.0
+        if p.key in ("nova", "aegis"):
+            p.invuln = max(p.invuln, p.skill_dur + 0.3)
+        if p.key == "singularity":
+            self.hole = (p.x, clamp(p.y - 230, 120, LH - 220))
+        self.flash = 0.25
+        self.shake = 0.3
+        play("bomb", 0.5)
+        self.msg = p.skill["name"]
+        self.msg_t = 1.4
+        self.skill_uses = getattr(self, "skill_uses", 0) + 1
+        return True
+
+    def _skills(self, dt):
+        p = self.player
+        self.bolts = [[pts, t - dt] for pts, t in self.bolts if t - dt > 0]
+        if p.hidden or p.dead or not p.skill:
+            return
+        if p.skill_t <= 0:
+            self.hole = None
+            return
+        k = p.key
+        live = [e for e in self.enemies if not e.dead and not (e.boss and e.dying > 0) and e.y > -10]
+        if k == "aegis":
+            for b in self.e_bullets:
+                if not b.dead and dist2(b.x, b.y, p.x, p.y) < 56 * 56:
+                    b.dead = True
+                    dx, dy = b.x - p.x, b.y - p.y
+                    L = math.hypot(dx, dy) or 1.0
+                    if len(self.p_bullets) < 260:
+                        self.p_bullets.append(Bullet(b.x, b.y, dx / L * 400, dy / L * 400, 4, 2.0, "pbullet_a", "p"))
+        elif k == "storm":
+            self.sk_tm -= dt
+            if self.sk_tm <= 0:
+                self.sk_tm = 0.13
+                cand = [e for e in live if e.y > 10]
+                random.shuffle(cand)
+                for e in cand[:3]:
+                    self._bolt(e.x + random.uniform(-30, 30), 0, e.x, e.y)
+                    self.burst(e.x, e.y, 5, (255, 240, 120), 120, 0.3, 3)
+                    self._dmg(e, 8.0 if e.boss else 10.0)
+                if cand:
+                    play("beam", 0.08)
+                else:
+                    self._bolt(random.uniform(20, LW - 20), 0, random.uniform(20, LW - 20), random.uniform(150, 450))
+        elif k == "drake":
+            fx0, fy0 = p.x, p.y - 14
+            for e in live:
+                dy = fy0 - e.y
+                if 0 < dy < 330:
+                    er = e.rx if e.boss else e.r
+                    if abs(e.x - fx0) < 22 + dy * 0.17 + er:
+                        self._dmg(e, 95.0 * dt)
+            for b in self.e_bullets:
+                dy = fy0 - b.y
+                if 0 < dy < 330 and abs(b.x - fx0) < 22 + dy * 0.17:
+                    b.dead = True
+            if len(self.particles) < 240:
+                for _ in range(3):
+                    d = random.uniform(30, 320)
+                    self.particles.append(Particle(fx0 + random.uniform(-1, 1) * (14 + d * 0.15), fy0 - d,
+                                                   random.uniform(-20, 20), -random.uniform(40, 120), 0.25, 4,
+                                                   random.choice([(255, 90, 20), (255, 170, 40), (255, 230, 110)])))
+        elif k == "singularity" and self.hole:
+            hx, hy = self.hole
+            for b in self.e_bullets:
+                d2 = dist2(b.x, b.y, hx, hy)
+                if d2 < 180 * 180:
+                    if d2 < 22 * 22:
+                        b.dead = True
+                        continue
+                    dx, dy = hx - b.x, hy - b.y
+                    L = math.sqrt(d2) or 1.0
+                    b.x += dx / L * 240 * dt
+                    b.y += dy / L * 240 * dt
+            for e in live:
+                d2 = dist2(e.x, e.y, hx, hy)
+                if e.boss:
+                    if d2 < 110 * 110:
+                        self._dmg(e, 38.0 * dt)
+                elif d2 < 180 * 180:
+                    L = math.sqrt(d2) or 1.0
+                    e.x += (hx - e.x) / L * 130 * dt
+                    e.y += (hy - e.y) / L * 130 * dt
+                    if d2 < 90 * 90:
+                        self._dmg(e, 50.0 * dt)
+            if len(self.particles) < 240 and random.random() < 0.7:
+                a = random.uniform(0, 6.283)
+                rr = random.uniform(60, 130)
+                self.particles.append(Particle(hx + math.cos(a) * rr, hy + math.sin(a) * rr,
+                                               -math.cos(a) * 160 - math.sin(a) * 90, -math.sin(a) * 160 + math.cos(a) * 90,
+                                               0.5, 3, (200, 110, 255)))
+
+    def _draw_skill_fx(self, surf):
+        p = self.player
+        for pts, t in self.bolts:
+            if len(pts) > 1:
+                pygame.draw.lines(surf, (255, 240, 120), False, pts, 4)
+                pygame.draw.lines(surf, (255, 255, 255), False, pts, 1)
+        if not p.skill or p.skill_t <= 0 or p.hidden:
+            return
+        k = p.key
+        if k == "drake":
+            fl = _surf(LW, LH)
+            x0, y0 = p.x, p.y - 14
+            for sc, col in ((1.0, (255, 60, 20, 90)), (0.75, (255, 140, 30, 140)), (0.5, (255, 230, 120, 190))):
+                wob = math.sin(self.total_t * 40) * 6 * sc
+                L = 330 * sc
+                w = (22 + 330 * 0.17) * sc
+                pygame.draw.polygon(fl, col, [(x0 - 6 * sc, y0), (x0 - w + wob, y0 - L), (x0 + w - wob, y0 - L), (x0 + 6 * sc, y0)])
+            surf.blit(fl, (0, 0))
+        elif k == "singularity" and self.hole:
+            hx, hy = self.hole
+            gl = _surf(LW, LH)
+            pygame.draw.circle(gl, (150, 60, 220, 40), (int(hx), int(hy)), 170)
+            for i in range(4):
+                ph = (self.total_t * 1.3 + i * 0.25) % 1.0
+                rr = int(170 * (1 - ph))
+                pygame.draw.circle(gl, (200, 120, 255, int(160 * ph)), (int(hx), int(hy)), max(2, rr), 2)
+            surf.blit(gl, (0, 0))
+            for i in range(3):
+
+                pygame.draw.ellipse(surf, (255, 170, 80), (int(hx - 34 + i * 2), int(hy - 9 - i * 2), 68 - i * 4, 18 + i * 4), 2)
+            pygame.draw.circle(surf, (0, 0, 0), (int(hx), int(hy)), 22)
+            pygame.draw.circle(surf, (230, 150, 255), (int(hx), int(hy)), 23, 2)
+        elif k == "chrono":
+            ov = _surf(LW, LH, (20, 60, 130, 55))
+            surf.blit(ov, (0, 0))
+        elif k == "storm":
+            ov = _surf(LW, 34, (20, 20, 50, 170))
+            surf.blit(ov, (0, 26))
+            if int(self.total_t * 20) % 3 == 0:
+                surf.blit(_surf(LW, LH, (255, 255, 200, 40)), (0, 0))
+
+    def _draw_skill_btn(self, surf):
+        p = self.player
+        if not p.skill:
+            return
+        r = SKILL_BTN
+        ov = _surf(r.w + 4, r.h + 4)
+        c = (r.w // 2 + 2, r.h // 2 + 2)
+        col = p.skill["col"]
+        ready = p.skill_ch >= 1.0 and p.skill_t <= 0 and not p.hidden
+        pygame.draw.circle(ov, (20, 25, 45, 170), c, r.w // 2)
+        if p.skill_t > 0:
+            fr = p.skill_t / max(0.01, p.skill_dur)
+            pygame.draw.circle(ov, col + (150,), c, int(r.w // 2 * fr) + 2)
+        else:
+            fr = p.skill_ch
+            if fr > 0:
+                pygame.draw.arc(ov, col + (255,), (2, 2, r.w, r.h), math.pi / 2, math.pi / 2 + 2 * math.pi * fr, 6)
+        pulse = 200 + int(55 * math.sin(self.total_t * 10)) if ready else 150
+        pygame.draw.circle(ov, (255, 255, 255, pulse), c, r.w // 2, 2)
+        lab = get_font(15).render("SKILL", True, (255, 255, 255))
+        ov.blit(lab, (c[0] - lab.get_width() // 2, c[1] - 9))
+        if ready:
+            lab = get_font(12).render("READY", True, (255, 240, 120))
+            ov.blit(lab, (c[0] - lab.get_width() // 2, c[1] + 4))
+        else:
+            lab = get_font(12).render("%d%%" % int(fr * 100) if p.skill_t <= 0 else "ON", True, (200, 210, 230))
+            ov.blit(lab, (c[0] - lab.get_width() // 2, c[1] + 4))
+        surf.blit(ov, (r.x - 2, r.y - 2))
+
     def use_bomb(self):
         if self.state != "playing" or self.player.hidden or self.player.dead:
             return
@@ -3943,6 +4479,8 @@ class Game:
             return
         e.dead = True
         self.score += e.score
+        if self.player.skill and self.player.skill_t <= 0:
+            self.player.skill_ch = min(1.0, self.player.skill_ch + (0.04 if e.kind in HEAVY_KINDS else 0.012))
         big = e.kind in ("carrier", "gunship", "bomber")
         self.burst(e.x, e.y, 22 if big else 10, (255, 160, 40), 180 if big else 150, 0.6 if big else 0.4, 4 if big else 3)
         play("explode2" if e.kind in ("carrier", "gunship") else "explode", 0.35)
@@ -4069,6 +4607,15 @@ class Game:
         else:
             self.e_bullets = [b for b in self.e_bullets if dist2(b.x, b.y, p.x, p.y) > 90 * 90]
 
+    def check_ship_unlocks(self):
+        sv = self.save.d
+        new = []
+        for sh in SHIPS:
+            if sh["key"] not in sv["ships"] and ship_cond_met(sh, self.save):
+                sv["ships"].append(sh["key"])
+                new.append(sh["name"])
+        return new
+
     def check_skin_unlocks(self):
         sv = self.save.d
         new = []
@@ -4106,16 +4653,12 @@ class Game:
             if sv["unlocked"] < n + 1:
                 unlocked_new = n + 1
             sv["unlocked"] = max(sv["unlocked"], n + 1)
-        new_ships = []
-        for sh in SHIPS:
-            if sh["clear"] and eff_stage(n) >= sh["clear"] and sh["key"] not in sv["ships"]:
-                sv["ships"].append(sh["key"])
-                new_ships.append(sh["name"])
         if n == MAIN_STAGES:
             sv["all_clear"] = True
         if dn == "INSANE":
             sv["insane_clear"] = True
         new_skins = self.check_skin_unlocks()
+        new_ships = self.check_ship_unlocks()
         self.save.save()
         extra_open = "EX-1" if n == 10 else "EX-2" if n == MAIN_STAGES else ""
         self.result = dict(clear=True, stars=stars, score=self.score, best=max(old_best, self.score),
@@ -4186,6 +4729,8 @@ class Game:
             p.y = clamp(p.y + dy / L * st * dt, 40, LH - 28)
         self.pull = None
         g_player_pos[0], g_player_pos[1] = p.x, p.y
+        edt = dt * (0.3 if (p.key == "chrono" and p.skill_t > 0) else 1.0)
+        self._skills(dt)
 
         if not p.dead:
             self.stage_t += dt
@@ -4210,7 +4755,7 @@ class Game:
                 if e.dying <= 0:
                     self._boss_dead(e)
                 continue
-            e.update(dt, self)
+            e.update(edt, self)
 
         px, py = (p.x, p.y) if not p.hidden else (None, None)
         live = [e for e in self.enemies if not e.dead and not (e.boss and e.dying > 0)]
@@ -4232,9 +4777,9 @@ class Game:
         new_b = []
         for b in self.e_bullets:
             if b.home > 0 or b.stop:
-                b.update(dt, p.x, p.y)
+                b.update(edt, p.x, p.y)
             else:
-                b.update(dt)
+                b.update(edt)
             if b.split and b.t >= b.split[0] and not b.dead:
                 b.dead = True
                 _, n, key, spd, spread = b.split
@@ -4251,7 +4796,7 @@ class Game:
         for x, y, vx, vy, key in new_b:
             self.eb(x, y, vx, vy, key)
         for bm in self.beams:
-            bm.update(dt)
+            bm.update(edt)
         for it in self.items:
             it.update(dt, px, py, p.magnet, self.attract)
         self.particles = [pt for pt in self.particles if pt.update(dt)]
@@ -4269,6 +4814,8 @@ class Game:
                         self._kill_enemy(e)
                     else:
                         self.burst(b.x, b.y, 2, (255, 255, 200), 60, 0.2, 2)
+                    if b.fx:
+                        self._bullet_fx(b, e, live)
                     break
         # laser
         if p.laser_on and not p.hidden:
@@ -4452,6 +4999,10 @@ class Game:
         self.want_dx, self.want_dy = dx, dy
         if danger and best_s > 3500 and p.bombs > 0 and self.bomb_cool <= 0 and p.invuln <= 0 and p.shield <= 0:
             self.use_bomb()
+        if p.skill and p.skill_ch >= 1.0 and p.skill_t <= 0 and not p.hidden:
+            nlive = sum(1 for e in self.enemies if not e.dead and e.y > 0)
+            if (self.boss is not None and self.boss.phase > 0) or best_s > 1500 or nlive >= 5 or (self.midboss is not None):
+                self.use_skill()
 
     # ----- UI / buttons -----
     def buttons(self):
@@ -4478,21 +5029,25 @@ class Game:
             add((14, 574, 160, 50), "hangar", "HANGAR", (50, 110, 200))
             add((186, 574, 160, 50), "title", "TITLE", (90, 95, 115))
         elif s == "hangar":
-            add((14, 112, 44, 64), "ship_prev", "<", (70, 80, 110), size=34)
-            add((302, 112, 44, 64), "ship_next", ">", (70, 80, 110), size=34)
+            add((12, 112, 36, 64), "ship_prev", "<", (70, 80, 110), size=30)
+            add((312, 112, 36, 64), "ship_next", ">", (70, 80, 110), size=30)
+            nsh = len(SHIPS)
+            tw = min(34, 336 // nsh)
+            for i in range(nsh):
+                add((12 + i * tw, 62, tw - 2, 30), "ship:%d" % i, "", style="card")
             sh = SHIPS[self.h_idx]
             owned = sh["key"] in self.save.d["ships"]
             if owned:
                 sel = self.save.d["ship"] == sh["key"]
-                add((100, 290, 160, 38), "ship_act", "SELECTED" if sel else "SELECT",
-                    (40, 150, 80) if sel else (50, 110, 200), size=22)
+                add((20, 290, 170, 30), "ship_act", "SELECTED" if sel else "SELECT",
+                    (40, 150, 80) if sel else (50, 110, 200), size=20)
             else:
                 ok = self.save.d["coins"] >= sh["price"]
-                add((100, 290, 160, 38), "ship_act", "BUY %d" % sh["price"], (220, 150, 30), en=ok, size=22)
-            add((268, 290, 76, 38), "skins", "SKINS", (170, 60, 190), size=19)
+                add((20, 290, 170, 30), "ship_act", "BUY %d" % sh["price"], (220, 150, 30), en=ok, size=20)
+            add((200, 290, 140, 30), "skins", "SKINS", (170, 60, 190), size=19)
             for i, u in enumerate(UPGRADES):
                 lv = self.save.upg(u["key"])
-                y = 374 + i * 32
+                y = 376 + i * 32
                 if lv >= len(u["costs"]):
                     add((262, y, 80, 28), "upg:" + u["key"], "MAX", (70, 70, 80), en=False, size=18)
                 else:
@@ -4614,6 +5169,8 @@ class Game:
             else:
                 play("deny")
                 self.show_toast("NEED: " + skin_cond_text(sk))
+        elif a.startswith("ship:"):
+            self.h_idx = int(a.split(":")[1]) % len(SHIPS)
         elif a == "ship_prev":
             self.h_idx = (self.h_idx - 1) % len(SHIPS)
         elif a == "ship_next":
@@ -4704,7 +5261,10 @@ class Game:
                 play("click")
                 self.do_action("pause")
                 return
-            if BOMB_BTN.inflate(10, 10).collidepoint(lx, ly):
+            if self.player.skill and SKILL_BTN.inflate(10, 10).collidepoint(lx, ly):
+                self.pointers[pid] = {"kind": "bomb"}
+                self.use_skill()
+            elif BOMB_BTN.inflate(10, 10).collidepoint(lx, ly):
                 self.pointers[pid] = {"kind": "bomb"}
                 self.use_bomb()
             else:
@@ -4724,7 +5284,7 @@ class Game:
                     play("deny")
                     if b["a"] == "ship_act":
                         sh = SHIPS[self.h_idx]
-                        self.show_toast("NEED %d COINS" % sh["price"])
+                        self.show_toast("NEED %d COINS OR %s" % (sh["price"], ship_cond_text(sh)) if sh.get("cond") else "NEED %d COINS" % sh["price"])
                     elif b["a"] == "skin_act":
                         self.show_toast("NEED: " + skin_cond_text(SKINS[self.sk_idx]))
                     elif b["a"].startswith("page:"):
@@ -4748,6 +5308,8 @@ class Game:
     def keydown(self, key):
         if key in (pygame.K_b, pygame.K_x, pygame.K_LSHIFT, pygame.K_RSHIFT):
             self.use_bomb()
+        if key in (pygame.K_c, pygame.K_v):
+            self.use_skill()
         if key in (pygame.K_p,):
             if self.state == "playing":
                 self.do_action("pause")
@@ -4844,6 +5406,7 @@ class Game:
             for bm in self.beams:
                 bm.draw(surf, glow)
             surf.blit(glow, (0, 0))
+        self._draw_skill_fx(surf)
         for pt in self.particles:
             pt.draw(surf)
         if self.flash > 0:
@@ -4936,6 +5499,7 @@ class Game:
         n = get_font(20).render(str(p.bombs), True, (255, 230, 80))
         ov.blit(n, (c[0] - n.get_width() // 2, c[1] + 3))
         surf.blit(ov, (r.x - 2, r.y - 2))
+        self._draw_skill_btn(surf)
 
     def _draw_title(self, surf):
         self._dim(surf, 60)
@@ -4958,7 +5522,7 @@ class Game:
         ths = pygame.transform.scale(th, (20, int(24 + 6 * math.sin(self.state_t * 30))))
         surf.blit(ths, (LW // 2 - 10, int(300 + bob + sp.get_height() / 2 - 8)))
         surf.blit(sp, (LW // 2 - sp.get_width() // 2, int(300 + bob - sp.get_height() / 2)))
-        text(surf, "22 STAGES - 20 BOSSES - 4 FIGHTERS - 18 SKINS", 15, (200, 225, 255), LW // 2, 236)
+        text(surf, "22 STAGES - 20 BOSSES - 10 FIGHTERS - 18 SKINS", 14, (200, 225, 255), LW // 2, 236)
         sv = self.save.d
         text(surf, "%s  STARS %d/%d   COINS %d" % (self.save.diff, self.save.total_stars(), NUM_STAGES * 3, sv["coins"]), 17, (255, 220, 100), LW // 2, 560)
         text(surf, "Drag to move - hold to fire - BOMB button", 16, (210, 225, 235), LW // 2, 588)
@@ -5035,40 +5599,68 @@ class Game:
     def _draw_hangar(self, surf):
         self._dim(surf, 120)
         sv = self.save.d
-        text(surf, "HANGAR", 36, (255, 245, 210), LW // 2, 12)
+        text(surf, "HANGAR", 36, (255, 245, 210), LW // 2, 8)
         cimg = get_font(24).render(str(sv["coins"]), True, (255, 220, 80))
-        surf.blit(cimg, (LW - cimg.get_width() - 12, 18))
-        draw_coin_icon(surf, LW - cimg.get_width() - 30, 20)
-        panel = _surf(340, 278, (10, 20, 40, 170))
-        surf.blit(panel, (10, 58))
-        pygame.draw.rect(surf, (120, 160, 220), (10, 58, 340, 278), 2, border_radius=8)
+        surf.blit(cimg, (LW - cimg.get_width() - 12, 14))
+        draw_coin_icon(surf, LW - cimg.get_width() - 30, 16)
+        panel = _surf(340, 284, (10, 20, 40, 170))
+        surf.blit(panel, (10, 56))
+        pygame.draw.rect(surf, (120, 160, 220), (10, 56, 340, 284), 2, border_radius=8)
         sh = SHIPS[self.h_idx]
         owned = sh["key"] in sv["ships"]
+        for b in self.buttons():
+            if not b["a"].startswith("ship:"):
+                continue
+            i = int(b["a"].split(":")[1])
+            r = b["r"]
+            own_i = SHIPS[i]["key"] in sv["ships"]
+            pygame.draw.rect(surf, (28, 38, 70) if i != self.h_idx else (60, 80, 140), r, border_radius=5)
+            im = skin_ship(SHIPS[i]["key"], sv["skin"].get(SHIPS[i]["key"], "standard") if SHIPS[i]["key"] in sv["ships"] else "standard")
+            sc = min((r.h - 4) / float(im.get_height()), (r.w - 4) / float(im.get_width()))
+            im = pygame.transform.smoothscale(im, (max(4, int(im.get_width() * sc)), max(4, int(im.get_height() * sc))))
+            if not own_i:
+                im = im.copy()
+                im.fill((0, 0, 0, 150), special_flags=pygame.BLEND_RGBA_MULT)
+            surf.blit(im, (r.centerx - im.get_width() // 2, r.centery - im.get_height() // 2))
+            if sv["ship"] == SHIPS[i]["key"]:
+                pygame.draw.rect(surf, (90, 230, 120), r, 2, border_radius=5)
+            elif i == self.h_idx:
+                pygame.draw.rect(surf, (255, 255, 255), r, 2, border_radius=5)
         base = skin_ship(sh["key"], self.save.skin_of(sh["key"]))
-        sp = pygame.transform.smoothscale(base, (int(base.get_width() * 2.2), int(base.get_height() * 2.2)))
+        sc = min(1.7, 74.0 / base.get_height())
+        sp = pygame.transform.smoothscale(base, (int(base.get_width() * sc), int(base.get_height() * sc)))
         if not owned:
             sp = sp.copy()
             sp.fill((0, 0, 0, 150), special_flags=pygame.BLEND_RGBA_MULT)
-        bob = math.sin(self.state_t * 2.5) * 4
-        surf.blit(sp, (LW // 2 - sp.get_width() // 2, int(140 + bob - sp.get_height() / 2)))
-        for i in range(len(SHIPS)):
-            pygame.draw.circle(surf, (255, 255, 255) if i == self.h_idx else (90, 100, 120), (LW // 2 - 27 + i * 18, 72), 4)
-        text(surf, sh["name"], 32, (255, 255, 255), LW // 2, 194)
-        text(surf, sh["desc"], 18, (200, 220, 240), LW // 2, 222)
-        for i, (lab, v) in enumerate(zip(("SPEED", "POWER", "ARMOR"), sh["stats"])):
-            y = 242 + i * 15
-            text(surf, lab, 15, (180, 200, 220), 70, y, "l", False)
+        bob = math.sin(self.state_t * 2.5) * 3
+        surf.blit(sp, (LW // 2 - sp.get_width() // 2, int(134 + bob - sp.get_height() / 2)))
+        text(surf, sh["name"], 28, (255, 255, 255), LW // 2, 174)
+        text(surf, sh["desc"], 15, (200, 220, 240), LW // 2, 205)
+        rows = (("POWER", sh["stats"][1], "%d" % sh["stats"][1]), ("SPEED", sh["stats"][0], "%d" % sh["speed"]),
+                ("BOMB", min(5, sh["bombs"]), "%d" % sh["bombs"]), ("ARMOR", sh["stats"][2], "HP%d" % (3 + sh["lives"])))
+        for i, (lab, v, num) in enumerate(rows):
+            y = 226 + i * 15
+            text(surf, lab, 14, (180, 200, 220), 20, y, "l", False)
             for k in range(5):
                 col = (90, 220, 255) if k < v else (50, 60, 80)
-                pygame.draw.rect(surf, col, (150 + k * 28, y + 1, 24, 9), border_radius=2)
+                pygame.draw.rect(surf, col, (74 + k * 20, y + 2, 17, 9), border_radius=2)
+            text(surf, num, 12, (255, 235, 150), 180, y + 1, "r", False)
+        skl = sh.get("skill")
+        if skl:
+            text(surf, "SKILL: " + skl["name"], 14, skl["col"], 190, 226, "l", False)
+            for i, ln in enumerate(wrap_text(skl["desc"], 12, 156)[:5]):
+                text(surf, ln, 12, (205, 215, 232), 190, 242 + i * 12, "l", False)
+        else:
+            text(surf, "NO SKILL", 14, (150, 160, 180), 190, 226, "l", False)
+            text(surf, "Classic fighter.", 12, (170, 180, 200), 190, 242, "l", False)
         if not owned:
-            text(surf, "or clear STAGE %d to unlock free" % sh["clear"], 15, (255, 220, 150), LW // 2, 330 - 0)
-        panel2 = _surf(340, 230, (10, 20, 40, 170))
-        surf.blit(panel2, (10, 342))
-        pygame.draw.rect(surf, (120, 160, 220), (10, 342, 340, 230), 2, border_radius=8)
+            text(surf, "or %s to unlock free" % ship_cond_text(sh), 13, (255, 220, 150), LW // 2, 324)
+        panel2 = _surf(340, 228, (10, 20, 40, 170))
+        surf.blit(panel2, (10, 344))
+        pygame.draw.rect(surf, (120, 160, 220), (10, 344, 340, 228), 2, border_radius=8)
         text(surf, "UPGRADES", 20, (255, 230, 150), LW // 2, 349)
         for i, u in enumerate(UPGRADES):
-            y = 374 + i * 32
+            y = 376 + i * 32
             lv = self.save.upg(u["key"])
             text(surf, u["name"], 18, (255, 255, 255), 20, y, "l", False)
             text(surf, u["desc"], 13, (170, 190, 210), 20, y + 15, "l", False)
@@ -5292,13 +5884,19 @@ def capture(surf, path, scale=2):
 # ---------------------------------------------------------------------------
 
 class AutoTester:
-    SHIP_PLAN = {1: "falcon", 2: "viper", 3: "titan", 4: "phantom", 5: "titan", 6: "titan",
-                 7: "falcon", 8: "falcon", 9: "viper", 10: "viper", 11: "titan", 12: "phantom",
-                 13: "falcon", 14: "viper", 15: "titan", 16: "phantom", 17: "falcon", 18: "viper",
-                 19: "titan", 20: "falcon", 21: "viper", 22: "phantom"}
-    SKIN_PLAN = [("falcon", "gold"), ("viper", "crimson"), ("titan", "emerald"), ("phantom", "sakura")]
+    SHIP_PLAN = {1: "falcon", 2: "viper", 3: "titan", 4: "phantom", 5: "nova", 6: "aegis",
+                 7: "chrono", 8: "storm", 9: "drake", 10: "singularity", 11: "nova", 12: "aegis",
+                 13: "chrono", 14: "storm", 15: "drake", 16: "singularity", 17: "falcon", 18: "nova",
+                 19: "chrono", 20: "storm", 21: "drake", 22: "singularity"}
+    SKIN_PLAN = [("falcon", "gold"), ("viper", "crimson"), ("titan", "emerald"), ("phantom", "sakura"),
+                 ("nova", "emerald"), ("aegis", "sakura"), ("chrono", "crimson"), ("storm", "midnight"),
+                 ("drake", "camo"), ("singularity", "gold")]
 
-    def __init__(self, game, stages, shot, log, gameover_test=True, diff="NORMAL", cont=False):
+    def plan(self, st, default=None):
+        return self.force or self.SHIP_PLAN.get(st, default)
+
+    def __init__(self, game, stages, shot, log, gameover_test=True, diff="NORMAL", cont=False, force=None):
+        self.force = force
         self.diff = diff
         self.cont = cont
         self.skins_done = False
@@ -5357,7 +5955,7 @@ class AutoTester:
             if pg not in self.pages_shot:
                 self.pages_shot.add(pg)
                 self.shot("02_select_page%d_%s" % (pg + 1, g.save.diff))
-            want = self.SHIP_PLAN.get(st, "falcon")
+            want = self.plan(st, "falcon")
             if g.save.d["ship"] != want:
                 g.click("hangar")
                 return
@@ -5367,9 +5965,9 @@ class AutoTester:
         elif s == "hangar":
             if g.state_t < 0.5:
                 return
-            want = self.SHIP_PLAN.get(st, "falcon")
+            want = self.plan(st, "falcon")
             if SHIPS[g.h_idx]["key"] != want:
-                g.click("ship_next")
+                g.click("ship:%d" % next(i for i, x in enumerate(SHIPS) if x["key"] == want))
                 return
             if not self.upg_bought:
                 self.shot("03_hangar")
@@ -5417,11 +6015,11 @@ class AutoTester:
                 return
             r = g.result
             self.shot("stage%02d_result" % g.stage)
-            self.records.append(dict(stage=g.stage, ship=g.player.key, skin=g.player.skin, time=round(g.stage_t, 1),
+            self.records.append(dict(stage=g.stage, ship=g.player.key, skin=g.player.skin, skills=getattr(g, "skill_uses", 0), time=round(g.stage_t, 1),
                                      boss_time=round(g.boss_t, 1), misses=r["misses"], stars=r["stars"],
                                      score=r["score"], coins=r["coins"]))
-            self.log("CLEAR stage=%d diff=%s ship=%s skin=%s t=%.1fs boss=%.1fs miss=%d(boss %d) stars=%d score=%d coins=%d newskins=%s" % (
-                g.stage, g.save.diff, g.player.key, g.player.skin, g.stage_t, g.boss_t, r["misses"], g.misses_boss, r["stars"], r["score"], r["coins"], r.get("skins")))
+            self.log("CLEAR stage=%d diff=%s ship=%s skin=%s t=%.1fs boss=%.1fs miss=%d(boss %d) stars=%d score=%d coins=%d skills=%d newskins=%s newships=%s" % (
+                g.stage, g.save.diff, g.player.key, g.player.skin, g.stage_t, g.boss_t, r["misses"], g.misses_boss, r["stars"], r["score"], r["coins"], getattr(g, "skill_uses", 0), r.get("skins"), r.get("ships")))
             self.i += 1
             nxt = self.cur()
             if nxt is None:
@@ -5430,7 +6028,7 @@ class AutoTester:
                     g.click("map")
                 else:
                     self.done = True
-            elif nxt == g.stage + 1 and self.SHIP_PLAN.get(nxt) == g.save.d["ship"] and r.get("has_next"):
+            elif nxt == g.stage + 1 and self.plan(nxt) == g.save.d["ship"] and r.get("has_next"):
                 g.click("next")
             else:
                 g.click("map")
@@ -5439,7 +6037,7 @@ class AutoTester:
                 return
             self.shot("gameover")
             if self.cont and self.mode != "gameover":
-                self.records.append(dict(stage=g.stage, ship=g.player.key, gameover=True, misses=g.misses,
+                self.records.append(dict(stage=g.stage, ship=g.player.key, gameover=True, misses=g.misses, skills=getattr(g, "skill_uses", 0),
                                          time=round(g.stage_t, 1)))
                 self.log("GAMEOVER stage=%d ship=%s t=%.1fs miss=%d boss_reached=%s" % (
                     g.stage, g.player.key, g.stage_t, g.misses, g.boss_seen))
@@ -5493,6 +6091,10 @@ class AutoTester:
                 self.fail("touch drag did not move the ship")
         if g.stage_t >= 14 and g.state == "playing":
             self.shot(tag + "_play")
+            self.shot("ship_%s_play" % p.key)
+        if p.skill and p.skill_t > 0 and p.skill_dur - p.skill_t > 0.8:
+            self.shot("skill_%s" % p.key)
+            self.shot("skill_%s_stage%02d" % (p.key, g.stage))
         if g.boss is not None and g.boss.phase >= 1 and g.boss_t > 7:
             self.shot(tag + "_boss")
         if g.boss is not None and g.boss.phase >= 2 and g.boss.pt > 3:
@@ -5516,7 +6118,7 @@ class AutoTester:
 # ---------------------------------------------------------------------------
 
 def run(autotest=False, fast=False, god=True, stages=None, shots_dir=None, timeout=0.0, gameover_test=True,
-        diff="NORMAL", cont=False):
+        diff="NORMAL", cont=False, ship=None, allships=False):
     pygame.init()
     pygame.display.set_caption(TITLE)
     try:
@@ -5546,7 +6148,9 @@ def run(autotest=False, fast=False, god=True, stages=None, shots_dir=None, timeo
         game.draw(view.logical)
         capture(view.logical, os.path.join(shots_dir, tag + ".png"))
 
-    tester = AutoTester(game, stages or range(1, NUM_STAGES + 1), shot, log, gameover_test, diff, cont) if autotest else None
+    if autotest and (allships or ship):
+        game.save.d["ships"] = [sh["key"] for sh in SHIPS]
+    tester = AutoTester(game, stages or range(1, NUM_STAGES + 1), shot, log, gameover_test, diff, cont, ship) if autotest else None
     rc = 0
     try:
         while running:
@@ -5669,9 +6273,11 @@ def main(argv=None):
     p.add_argument("--no-gameover-test", dest="gameover_test", action="store_false")
     p.add_argument("--diff", default="NORMAL", choices=DIFF_NAMES)
     p.add_argument("--continue", dest="cont", action="store_true", help="keep going after a game over")
+    p.add_argument("--ship", default=None, choices=[sh["key"] for sh in SHIPS])
+    p.add_argument("--allships", action="store_true")
     a, _unknown = p.parse_known_args(argv)
     return run(autotest=a.autotest, fast=a.fast, god=a.god, stages=parse_stages(a.stages),
-               shots_dir=a.shots, timeout=a.timeout, gameover_test=a.gameover_test, diff=a.diff, cont=a.cont)
+               shots_dir=a.shots, timeout=a.timeout, gameover_test=a.gameover_test, diff=a.diff, cont=a.cont, ship=a.ship, allships=a.allships)
 
 
 if __name__ == "__main__":
